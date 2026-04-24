@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SPEECH TO TEXT</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Clash+Display:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#0a0b0f;
+  --panel:#111318;
+  --panel2:#191c24;
+  --border:#232633;
+  --accent:#4fffb0;
+  --accent-dim:rgba(79,255,176,0.12);
+  --red:#ff4f6b;
+  --red-dim:rgba(255,79,107,0.12);
+  --yellow:#ffd84f;
+  --text:#e8eaf0;
+  --muted:#4f5570;
+  --radius:16px;
+  --ff-head:'Clash Display',sans-serif;
+  --ff-body:'DM Mono',monospace;
+}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--ff-body);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:48px 16px 100px;
+  background-image:
+    radial-gradient(ellipse 55% 35% at 80% 5%,  rgba(79,255,176,0.06) 0%,transparent 70%),
+    radial-gradient(ellipse 45% 30% at 10% 90%, rgba(255,79,107,0.05) 0%,transparent 70%);
+}
+
+/* ── HEADER ── */
+header{text-align:center;margin-bottom:48px;animation:fadeDown .55s ease both}
+header h1{
+  font-family:var(--ff-head);
+  font-size:clamp(2.2rem,6vw,3.8rem);
+  font-weight:700;
+  letter-spacing:-1.5px;
+  line-height:1.05;
+  color:var(--text);
+}
+header h1 em{color:var(--accent);font-style:normal}
+header p{
+  color:var(--muted);
+  font-size:.72rem;
+  margin-top:10px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+}
+
+/* ── CARDS ── */
+.card{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:28px;
+  width:100%;
+  max-width:640px;
+  margin-bottom:18px;
+}
+.card:nth-child(2){animation:fadeUp .5s .05s ease both}
+.card:nth-child(3){animation:fadeUp .5s .12s ease both}
+
+/* ── MIC AREA ── */
+.mic-wrap{display:flex;flex-direction:column;align-items:center;gap:20px}
+
+.mic-ring{
+  position:relative;
+  width:100px;height:100px;
+  display:flex;align-items:center;justify-content:center;
+}
+.mic-ring::before{
+  content:'';
+  position:absolute;inset:0;
+  border-radius:50%;
+  border:2px solid var(--border);
+  transition:border-color .25s;
+}
+.mic-ring.recording::before{
+  border-color:var(--red);
+  animation:ring-pulse 1.4s infinite;
+}
+
+.mic-btn{
+  width:78px;height:78px;
+  border-radius:50%;
+  border:none;
+  background:var(--panel2);
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .2s,transform .15s,box-shadow .2s;
+  position:relative;z-index:1;
+}
+.mic-btn:hover{background:#1e2230;transform:scale(1.05);box-shadow:0 0 24px rgba(79,255,176,.2)}
+.mic-btn.recording{background:var(--red-dim);box-shadow:0 0 28px rgba(255,79,107,.35)}
+.mic-btn svg{width:34px;height:34px}
+
+.mic-status{
+  font-size:.72rem;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:var(--muted);
+  transition:color .25s;
+}
+.mic-status.active{color:var(--red)}
+.mic-status.ready{color:var(--accent)}
+
+/* ── TRANSCRIPT ── */
+.textarea-wrap{position:relative;width:100%}
+.transcript{
+  width:100%;
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:14px 16px;
+  font-family:var(--ff-body);
+  font-size:.86rem;
+  color:var(--text);
+  min-height:60px;
+  resize:vertical;
+  outline:none;
+  transition:border-color .2s;
+  line-height:1.65;
+}
+.transcript:focus{border-color:var(--accent)}
+.transcript::placeholder{color:var(--muted)}
+
+/* ── BUTTONS ── */
+.btn-row{display:flex;gap:10px;width:100%}
+
+.btn{
+  flex:1;
+  padding:13px 20px;
+  border:none;
+  border-radius:10px;
+  font-family:var(--ff-head);
+  font-weight:600;
+  font-size:.9rem;
+  cursor:pointer;
+  transition:opacity .15s,transform .12s,box-shadow .2s;
+  letter-spacing:.3px;
+}
+.btn:hover{opacity:.88;transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+
+.btn-primary{background:var(--accent);color:#070a0f}
+.btn-primary:hover{box-shadow:0 6px 24px rgba(79,255,176,.3)}
+
+.btn-ghost{
+  background:transparent;
+  border:1px solid var(--border);
+  color:var(--muted);
+  flex:0 0 auto;
+  padding:13px 16px;
+}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── LIST HEADER ── */
+.list-header{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:18px;
+}
+.list-header h2{
+  font-family:var(--ff-head);
+  font-size:1rem;
+  font-weight:600;
+  letter-spacing:1px;
+  text-transform:uppercase;
+}
+.pills{display:flex;gap:6px}
+.pill{
+  font-size:.68rem;
+  letter-spacing:1px;
+  text-transform:uppercase;
+  padding:3px 12px;
+  border-radius:20px;
+  border:1px solid var(--border);
+  color:var(--muted);
+  background:transparent;
+  cursor:pointer;
+  transition:all .15s;
+}
+.pill.active{border-color:var(--accent);color:var(--accent);background:var(--accent-dim)}
+
+/* ── NOTES ── */
+.notes{display:flex;flex-direction:column;gap:10px}
+
+.empty{
+  text-align:center;
+  color:var(--muted);
+  font-size:.75rem;
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  padding:36px 0;
+}
+.empty span{display:block;font-size:2rem;margin-bottom:10px;opacity:.3}
+
+.note{
+  background:var(--panel2);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:14px 16px;
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+  transition:border-color .2s,opacity .25s;
+  animation:slideIn .3s ease both;
+}
+.note:hover{border-color:#2e3248}
+.note.done{opacity:.45}
+.note.done .note-text{text-decoration:line-through;color:var(--muted)}
+
+.check{
+  width:22px;height:22px;min-width:22px;
+  border-radius:6px;
+  border:2px solid var(--muted);
+  background:transparent;
+  cursor:pointer;
+  margin-top:1px;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .15s,border-color .15s;
+  font-size:12px;
+  font-weight:700;
+  color:transparent;
+}
+.check.on{background:var(--accent);border-color:var(--accent);color:#070a0f}
+
+.note-body{flex:1;min-width:0}
+.note-text{font-size:.87rem;line-height:1.6;word-break:break-word}
+.note-time{font-size:.66rem;color:var(--muted);margin-top:4px;letter-spacing:.5px}
+
+.note-edit-input{
+  width:100%;
+  background:transparent;
+  border:none;
+  border-bottom:1.5px solid var(--accent);
+  color:var(--text);
+  font-family:var(--ff-body);
+  font-size:.87rem;
+  line-height:1.6;
+  outline:none;
+  padding-bottom:2px;
+}
+
+.actions{display:flex;gap:6px;flex-shrink:0}
+.icon-btn{
+  width:30px;height:30px;
+  border-radius:8px;
+  border:1px solid var(--border);
+  background:transparent;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .15s,border-color .15s;
+}
+.icon-btn:hover{background:var(--panel)}
+.icon-btn.edit-ib:hover{border-color:var(--accent)}
+.icon-btn.del-ib:hover{border-color:var(--red)}
+.icon-btn svg{width:13px;height:13px}
+
+/* ── FOOTER STATUS ── */
+.status-bar{
+  max-width:640px;width:100%;
+  text-align:center;
+  font-size:.7rem;
+  color:var(--muted);
+  letter-spacing:.5px;
+  margin-top:-6px;
+}
+#statusMsg{transition:color .3s}
+#statusMsg.ok{color:var(--accent)}
+#statusMsg.err{color:var(--red)}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp   {from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn  {from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+@keyframes ring-pulse{
+  0%  {box-shadow:0 0 0 0 rgba(255,79,107,.55)}
+  70% {box-shadow:0 0 0 16px rgba(255,79,107,0)}
+  100%{box-shadow:0 0 0 0 rgba(255,79,107,0)}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ADTU<em>SKILL LAB TEST</em></h1>
+  <h2>Name : Abhijit Nath</h2>
+  <h2>Roll No.: ADTU/0/2025-27/MCAM/014</h2>
+  <p>IBM Watson Speech-to-Text · Note Manager</p>
+</header>
+
+<!-- ── INPUT CARD ── -->
+<div class="card">
+  <div class="mic-wrap">
+
+    <!-- MIC BUTTON -->
+    <div class="mic-ring" id="micRing">
+      <button class="mic-btn" id="micBtn" title="Click to start / stop recording">
+        <!-- Microphone icon -->
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="9" y="2" width="6" height="13" rx="3" fill="#4fffb0" id="mic-body"/>
+          <path d="M5 11a7 7 0 0 0 14 0" stroke="#4fffb0" stroke-width="1.8" stroke-linecap="round" fill="none" id="mic-arc"/>
+          <line x1="12" y1="18" x2="12" y2="22" stroke="#4fffb0" stroke-width="1.8" stroke-linecap="round" id="mic-line"/>
+          <line x1="9"  y1="22" x2="15" y2="22" stroke="#4fffb0" stroke-width="1.8" stroke-linecap="round" id="mic-base"/>
+        </svg>
+      </button>
+    </div>
+
+    <span class="mic-status" id="micStatus">Click mic to record</span>
+
+    <!-- TRANSCRIPT / TEXT INPUT -->
+    <div class="textarea-wrap">
+      <textarea class="transcript" id="transcriptBox" rows="2"
+        placeholder="Transcribed text will appear here — or type your note directly…"></textarea>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="clearBtn" title="Clear text">✕ Clear</button>
+      <button class="btn btn-primary" id="addBtn">＋ Add Note</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── NOTES CARD ── -->
+<div class="card">
+  <div class="list-header">
+    <h2>Notes</h2>
+    <div class="pills">
+      <button class="pill active" data-filter="all">All</button>
+      <button class="pill" data-filter="active">Active</button>
+      <button class="pill" data-filter="done">Done</button>
+    </div>
+  </div>
+  <div class="notes" id="notesList"></div>
+</div>
+
+<div class="status-bar"><span id="statusMsg"></span></div>
+
+<script>
+/* ════════════════════════════════════════════════════════════════
+   SPEECH RECOGNITION (FIXED — WORKING)
+   ════════════════════════════════════════════════════════════════ */
+
+let recognition;
+let isRecording = false;
+
+if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SpeechRecognition();
+
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+
+  recognition.onstart = () => {
+    isRecording = true;
+    setRecordingUI(true);
+    setStatus('Listening...', '');
+  };
+
+  recognition.onresult = (event) => {
+    let transcript = '';
+
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      transcript += event.results[i][0].transcript;
+    }
+
+    transcriptBox.value = transcript;
+  };
+
+  recognition.onerror = (event) => {
+    setStatus('Error: ' + event.error, 'err');
+  };
+
+  recognition.onend = () => {
+    isRecording = false;
+    setRecordingUI(false);
+    setStatus('Stopped.', '');
+  };
+
+} else {
+  alert("Speech Recognition not supported in this browser. Use Chrome.");
+}
+
+/* MIC BUTTON */
+micBtn.addEventListener('click', () => {
+  if (!recognition) return;
+
+  if (isRecording) {
+    recognition.stop();
+  } else {
+    recognition.start();
+  }
+});
+
+/* ════════════════════════════════════════════════════════════════
+   NOTE SYSTEM (UNCHANGED)
+   ════════════════════════════════════════════════════════════════ */
+
+let notes = JSON.parse(localStorage.getItem('vt2_notes') || '[]');
+let filter = 'all';
+let editingId = null;
+
+const addBtn = document.getElementById('addBtn');
+const clearBtn = document.getElementById('clearBtn');
+const notesList = document.getElementById('notesList');
+const statusMsg = document.getElementById('statusMsg');
+const micRing = document.getElementById('micRing');
+const micStatus = document.getElementById('micStatus');
+const transcriptBox = document.getElementById('transcriptBox');
+
+/* UI */
+function setRecordingUI(on) {
+  micRing.classList.toggle('recording', on);
+  micStatus.textContent = on ? 'Recording...' : 'Click mic to record';
+}
+
+/* ADD NOTE */
+addBtn.addEventListener('click', addNote);
+clearBtn.addEventListener('click', () => {
+  transcriptBox.value = '';
+});
+
+function addNote() {
+  const text = transcriptBox.value.trim();
+  if (!text) return;
+
+  notes.unshift({
+    id: Date.now(),
+    text,
+    done: false,
+    time: new Date().toLocaleString()
+  });
+
+  save();
+  render();
+  transcriptBox.value = '';
+}
+
+/* TOGGLE */
+function toggleDone(id) {
+  const n = notes.find(n => n.id === id);
+  n.done = !n.done;
+  save();
+  render();
+}
+
+/* DELETE */
+function deleteNote(id) {
+  notes = notes.filter(n => n.id !== id);
+  save();
+  render();
+}
+
+/* RENDER */
+function render() {
+  notesList.innerHTML = '';
+
+  notes.forEach(note => {
+    const div = document.createElement('div');
+    div.className = 'note' + (note.done ? ' done' : '');
+
+    div.innerHTML = `
+      <button class="check ${note.done ? 'on' : ''}">${note.done ? '✓' : ''}</button>
+      <div class="note-body">
+        <div class="note-text">${note.text}</div>
+        <div class="note-time">${note.time}</div>
+      </div>
+      <div class="actions">
+        <button class="icon-btn del-ib">X</button>
+      </div>
+    `;
+
+    div.querySelector('.check').onclick = () => toggleDone(note.id);
+    div.querySelector('.del-ib').onclick = () => deleteNote(note.id);
+
+    notesList.appendChild(div);
+  });
+}
+
+function save() {
+  localStorage.setItem('vt2_notes', JSON.stringify(notes));
+}
+
+function setStatus(msg, type) {
+  statusMsg.textContent = msg;
+  statusMsg.className = type;
+}
+
+render();
+</script>
+</body>
+</html>
